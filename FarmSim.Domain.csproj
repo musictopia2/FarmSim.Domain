@@ -8,7 +8,7 @@
     <RunPostBuildAppCondition Condition="'$(Configuration)' == 'Release'">true</RunPostBuildAppCondition>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Musictopia2.CommonBasicLibraries" Version="11.0.12" />
+    <PackageReference Include="Musictopia2.CommonBasicLibraries" Version="11.0.19" />
     <PackageReference Include="Musictopia2.MappingCloningExtensions" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
