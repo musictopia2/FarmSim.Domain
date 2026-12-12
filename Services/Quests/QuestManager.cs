@@ -7,7 +7,7 @@ public class QuestManager(InventoryManager inventoryManager,
     private int _currentLevel;
     private BasicList<QuestInstanceModel> _quests = [];
     private IQuestProfile _questProfile = null!;
-    private IQuestGenerationService _questGenerationService = null!;
+    private QuestGenerationMode _generationMode;
     private int _trackedSeq = 0;
     public event Action<string>? OnOrderCompleted;
     bool _automated;
@@ -24,12 +24,15 @@ public class QuestManager(InventoryManager inventoryManager,
         _automated = rulesManager.AutomationEnabled;
         _targetBoardSize = await context.OrderBoardSizeProvider.GetBoardSizeAsync(farm, _automated);
         _rewards = await context.QuestRewardProvider.GetRewardsAsync(farm, _automated);
-        _categoryWeights = await context.CategoryWeightProvider.GetCategoriesAsync(farm);
+        _categoryWeights = context.GenerationMode.Value is WeightedQuestGeneration weighted
+            ? await weighted.CategoryWeightProvider.GetCategoriesAsync(farm)
+            : [];
+
         _compiledItems = await context.CompiledQuestBalanceProvider.GetQuestBalanceAsync(farm, _automated);
         _currentLevel = progressionManager.CurrentLevel;
         _quests = await context.QuestProfile.LoadAsync();
         _questProfile = context.QuestProfile;
-        _questGenerationService = context.QuestGenerationService;
+        _generationMode = context.GenerationMode;
         await FillQuestsAsync();
         _trackedSeq = _quests.Count == 0 ? 0 : _quests.Max(x => x.Order);
     }
@@ -160,8 +163,12 @@ public class QuestManager(InventoryManager inventoryManager,
                 continue;
             }
             var boardSnapshot = _quests.ToBasicList();
-            var quest = _questGenerationService.CreateQuest(level, _rewards, _compiledItems, _categoryWeights);
-
+            var quest = _generationMode.Value switch
+            {
+                SimpleQuestGeneration simple => simple.Generator.CreateQuest(level, _rewards, _compiledItems),
+                WeightedQuestGeneration weighted => weighted.Generator.CreateQuest(level, _rewards, _compiledItems, _categoryWeights),
+                _ => throw new InvalidOperationException("No quest generation mode was configured.")
+            };
             quest.QuestId = Guid.NewGuid().ToString();
             quest.Seen = initialFill;
             quest.Tracked = false;

@@ -54,7 +54,6 @@ public class CompiledQuestGenerationService : IQuestGenerationService
     private static EnumItemCategory ChooseCategory(BasicList<CategoryWeightRowModel> categories, int level)
     {
         var category = categories.Single(x => x.PlayerLevel == level);
-
         BasicList<EnumItemCategory> poss = [];
         category.CropTreeWeight.Times(() =>
         {
@@ -62,15 +61,25 @@ public class CompiledQuestGenerationService : IQuestGenerationService
         });
         if (category.WorkshopWeight > 0)
         {
-            poss.Add(EnumItemCategory.Workshop);
+            category.WorkshopWeight.Times(() =>
+            {
+                poss.Add(EnumItemCategory.Workshop);
+            });
         }
         if (category.WorksiteWeight > 0)
         {
-            poss.Add(EnumItemCategory.Worksite);
+            category.WorksiteWeight.Times(() =>
+            {
+                poss.Add(EnumItemCategory.Worksite);
+            });
+            
         }
         if (category.AnimalWeight > 0)
         {
-            poss.Add(EnumItemCategory.Animal);
+            category.AnimalWeight.Times(() =>
+            {
+                poss.Add(EnumItemCategory.Animal);
+            });
         }
         EnumItemCategory output = poss.GetRandomItem();
         return output;
